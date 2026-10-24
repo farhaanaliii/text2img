@@ -8,8 +8,7 @@
 #include "noise.h"
 
 Image *image_create(uint32_t width, uint32_t height, int channels) {
-    if (width == 0 || height == 0 || width > TEXT2IMG_MAX_DIMENSION ||
-        height > TEXT2IMG_MAX_DIMENSION || (channels != 1 && channels != 3)) {
+    if (width == 0 || height == 0 || width > TEXT2IMG_MAX_DIMENSION || height > TEXT2IMG_MAX_DIMENSION || (channels != 1 && channels != 3)) {
         return NULL;
     }
 
@@ -73,8 +72,7 @@ int image_apply_color_mode(Image *image, ColorMode mode) {
     }
 
     for (size_t i = 0; i < count; i++) {
-        double luminance = 0.299 * image->pixels[i * 3] + 0.587 * image->pixels[i * 3 + 1] +
-                           0.114 * image->pixels[i * 3 + 2];
+        double luminance = 0.299 * image->pixels[i * 3] + 0.587 * image->pixels[i * 3 + 1] + 0.114 * image->pixels[i * 3 + 2];
         gray[i] = mode == COLOR_MONO ? (luminance >= 128.0 ? 255 : 0) : (uint8_t)(luminance + 0.5);
     }
 
@@ -118,8 +116,7 @@ void text_stats_compute(const uint8_t *data, size_t size, TextStats *stats) {
             whitespace++;
         }
 
-        if (byte == 'a' || byte == 'e' || byte == 'i' || byte == 'o' || byte == 'u' ||
-            byte == 'A' || byte == 'E' || byte == 'I' || byte == 'O' || byte == 'U') {
+        if (byte == 'a' || byte == 'e' || byte == 'i' || byte == 'o' || byte == 'u' || byte == 'A' || byte == 'E' || byte == 'I' || byte == 'O' || byte == 'U') {
             vowels++;
         }
 
@@ -335,8 +332,7 @@ static void signal_profile_build(const uint8_t *data, size_t size, double profil
         size_t lower = (size_t)position;
         size_t upper = lower + 1 < size ? lower + 1 : lower;
         double local = position - (double)lower;
-        sampled[i] = ((double)data[lower] / 255.0) * (1.0 - local) +
-                     ((double)data[upper] / 255.0) * local;
+        sampled[i] = ((double)data[lower] / 255.0) * (1.0 - local) + ((double)data[upper] / 255.0) * local;
     }
 
     double smoothed[SIGNAL_PROFILE_LEN];
@@ -437,9 +433,7 @@ static int method_signal(const uint8_t *data, size_t size, const TextStats *stat
     return 0;
 }
 
-int method_generate(Method method, const uint8_t *data, size_t size,
-                    const TextStats *stats, uint32_t width, uint32_t height,
-                    Image *image) {
+int method_generate(Method method, const uint8_t *data, size_t size, const TextStats *stats, uint32_t width, uint32_t height, Image *image) {
     if (image == NULL || image->width != width || image->height != height) {
         return -1;
     }
@@ -483,8 +477,7 @@ EvalMetrics eval_compute(const Image *image) {
         if (image->channels == 1) {
             value = image->pixels[i];
         } else {
-            value = 0.299 * image->pixels[i * 3] + 0.587 * image->pixels[i * 3 + 1] +
-                    0.114 * image->pixels[i * 3 + 2];
+            value = 0.299 * image->pixels[i * 3] + 0.587 * image->pixels[i * 3 + 1] + 0.114 * image->pixels[i * 3 + 2];
         }
 
         luminance[i] = value;
@@ -548,8 +541,7 @@ EvalMetrics eval_compute(const Image *image) {
     return metrics;
 }
 
-int eval_reproducible(Method method, const uint8_t *data, size_t size,
-                      const TextStats *stats, uint32_t width, uint32_t height) {
+int eval_reproducible(Method method, const uint8_t *data, size_t size, const TextStats *stats, uint32_t width, uint32_t height) {
     Image *first = image_create(width, height, 3);
     Image *second = image_create(width, height, 3);
     if (first == NULL || second == NULL) {
@@ -559,10 +551,8 @@ int eval_reproducible(Method method, const uint8_t *data, size_t size,
         return 0;
     }
 
-    int ok = method_generate(method, data, size, stats, width, height, first) == 0 &&
-             method_generate(method, data, size, stats, width, height, second) == 0;
-    int same = ok && memcmp(first->pixels, second->pixels,
-                            (size_t)width * height * 3) == 0;
+    int ok = method_generate(method, data, size, stats, width, height, first) == 0 && method_generate(method, data, size, stats, width, height, second) == 0;
+    int same = ok && memcmp(first->pixels, second->pixels, (size_t)width * height * 3) == 0;
     image_free(first);
     image_free(second);
 
