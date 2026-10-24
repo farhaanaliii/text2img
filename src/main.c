@@ -28,6 +28,7 @@ static int ensure_dir(const char *path) {
     if (mkdir(path, 0755) == 0 || errno == EEXIST) {
         return 0;
     }
+
     return -1;
 }
 
@@ -38,24 +39,31 @@ static uint8_t *read_all(FILE *file, size_t *size_out) {
     if (data == NULL) {
         return NULL;
     }
+
     while (1) {
         if (size == capacity) {
             if (capacity >= TEXT2IMG_MAX_INPUT) {
                 free(data);
+
                 return NULL;
             }
+
             size_t next = capacity * 2;
             if (next > TEXT2IMG_MAX_INPUT) {
                 next = TEXT2IMG_MAX_INPUT;
             }
+
             uint8_t *grown = realloc(data, next);
             if (grown == NULL) {
                 free(data);
+
                 return NULL;
             }
+
             data = grown;
             capacity = next;
         }
+
         size_t room = capacity - size;
         size_t read = fread(data + size, 1, room, file);
         size += read;
@@ -63,19 +71,26 @@ static uint8_t *read_all(FILE *file, size_t *size_out) {
             if (feof(file)) {
                 break;
             }
+
             free(data);
+
             return NULL;
         }
+
         if (size >= TEXT2IMG_MAX_INPUT) {
             int extra = fgetc(file);
             if (extra != EOF) {
                 free(data);
+
                 return NULL;
             }
+
             break;
         }
     }
+
     *size_out = size;
+
     return data;
 }
 
@@ -84,21 +99,28 @@ static int generate_one(Method method, const uint8_t *data, size_t size,
                         ColorMode color, const char *path, char *error, size_t error_size) {
     if (method == METHOD_HILBERT && (width != height || !is_power_of_two(width))) {
         snprintf(error, error_size, "hilbert needs a square power-of-two size");
+
         return -1;
     }
+
     Image *image = image_create(width, height, 3);
     if (image == NULL) {
         snprintf(error, error_size, "invalid image size");
+
         return -1;
     }
+
     int result = method_generate(method, data, size, stats, width, height, image);
     if (result == 0) {
         result = image_apply_color_mode(image, color);
     }
+
     if (result == 0) {
         result = png_write(path, image, error, error_size);
     }
+
     image_free(image);
+
     return result;
 }
 
@@ -134,8 +156,10 @@ int main(int argc, char **argv) {
                              strcmp(arg, "--seed") == 0)) {
             value = argv[++i];
         }
+
         if (strcmp(arg, "--help") == 0 || strcmp(arg, "-h") == 0) {
             print_usage(argv[0]);
+
             return 0;
         } else if (strcmp(arg, "--text") == 0) {
             text_arg = value;
@@ -163,43 +187,57 @@ int main(int argc, char **argv) {
         } else {
             fprintf(stderr, "unknown argument: %s\n", arg);
             print_usage(argv[0]);
+
             return 2;
         }
     }
 
     if (text_arg != NULL && input_path != NULL) {
         fprintf(stderr, "use only one of --text and --input\n");
+
         return 2;
     }
+
     if (text_arg == NULL && input_path == NULL) {
         fprintf(stderr, "missing input: use --text TEXT or --input FILE\n");
         print_usage(argv[0]);
+
         return 2;
     }
+
     int all_methods = compare || strcmp(method_arg, "all") == 0;
     if (all_methods && output_dir == NULL) {
         fprintf(stderr, "--method all and --compare need --output-dir\n");
+
         return 2;
     }
+
     if (!all_methods && output_dir != NULL) {
         fprintf(stderr, "--output-dir is only for --method all / --compare\n");
+
         return 2;
     }
+
     if (width == 0 || height == 0 || width > TEXT2IMG_MAX_DIMENSION ||
         height > TEXT2IMG_MAX_DIMENSION ||
         (uint64_t)width * height > TEXT2IMG_MAX_PIXELS) {
         fprintf(stderr, "invalid size: width and height must be 1..%d with at most %u pixels\n",
                 TEXT2IMG_MAX_DIMENSION, TEXT2IMG_MAX_PIXELS);
+
         return 2;
     }
+
     ColorMode color;
     if (color_parse(color_arg, &color) != 0) {
         fprintf(stderr, "unknown color: %s\n", color_arg);
+
         return 2;
     }
+
     Method single_method = METHOD_NOISE;
     if (!all_methods && method_parse(method_arg, &single_method) != 0) {
         fprintf(stderr, "unknown method: %s\n", method_arg);
+
         return 2;
     }
 
@@ -210,8 +248,10 @@ int main(int argc, char **argv) {
         data = malloc(size > 0 ? size : 1);
         if (data == NULL) {
             fprintf(stderr, "out of memory\n");
+
             return 1;
         }
+
         if (size > 0) {
             memcpy(data, text_arg, size);
         }
@@ -219,18 +259,22 @@ int main(int argc, char **argv) {
         data = read_all(stdin, &size);
         if (data == NULL) {
             fprintf(stderr, "failed reading stdin or input exceeds %u bytes\n", TEXT2IMG_MAX_INPUT);
+
             return 1;
         }
     } else {
         FILE *file = fopen(input_path, "rb");
         if (file == NULL) {
             fprintf(stderr, "cannot open input file: %s\n", input_path);
+
             return 1;
         }
+
         data = read_all(file, &size);
         fclose(file);
         if (data == NULL) {
             fprintf(stderr, "failed reading input or input exceeds %u bytes\n", TEXT2IMG_MAX_INPUT);
+
             return 1;
         }
     }
@@ -240,6 +284,7 @@ int main(int argc, char **argv) {
     if (has_seed) {
         stats.seed = seed_override;
     }
+
     if (show_stats || compare) {
         print_stats(&stats);
     }
@@ -255,15 +300,19 @@ int main(int argc, char **argv) {
         } else {
             printf("%s\n", path);
         }
+
         free(data);
+
         return status;
     }
 
     if (ensure_dir(output_dir) != 0) {
         fprintf(stderr, "cannot create output directory: %s\n", output_dir);
         free(data);
+
         return 1;
     }
+
     FILE *csv = NULL;
     if (compare) {
         char csv_path[1024];
@@ -273,10 +322,13 @@ int main(int argc, char **argv) {
             fprintf(csv, "method,color,width,height,luminance_entropy,lag1_correlation,"
                          "edge_density,luminance_stddev,reproducible\n");
         }
+
         printf("method,color,width,height,luminance_entropy,lag1_correlation,edge_density,"
                "luminance_stddev,reproducible\n");
     }
+
     static const Method methods[4] = {METHOD_RAW, METHOD_HILBERT, METHOD_NOISE, METHOD_SIGNAL};
+
     for (int i = 0; i < 4; i++) {
         char path[1024];
         snprintf(path, sizeof(path), "%s/%s.png", output_dir, method_name(methods[i]));
@@ -285,12 +337,14 @@ int main(int argc, char **argv) {
             fprintf(stderr, "skipped %s: %s\n", method_name(methods[i]), error);
             continue;
         }
+
         printf("%s\n", path);
         if (compare) {
             Image *image = image_create(width, height, 3);
             if (image == NULL) {
                 continue;
             }
+
             if (method_generate(methods[i], data, size, &stats, width, height, image) == 0 &&
                 image_apply_color_mode(image, color) == 0) {
                 EvalMetrics metrics = eval_compute(image);
@@ -307,12 +361,16 @@ int main(int argc, char **argv) {
                             metrics.edge_density, metrics.luminance_stddev, metrics.reproducible);
                 }
             }
+
             image_free(image);
         }
     }
+
     if (csv != NULL) {
         fclose(csv);
     }
+
     free(data);
+
     return status;
 }
