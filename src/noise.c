@@ -36,8 +36,7 @@ double noise_fbm(uint64_t seed, double x, double y, int octaves) {
     double normalizer = 0.0;
 
     for (int i = 0; i < octaves; i++) {
-        total += amplitude * noise_value(seed + (uint64_t)i * 0x9e3779b97f4a7c15ull,
-                                         x * frequency, y * frequency);
+        total += amplitude * noise_value(seed + (uint64_t)i * 0x9e3779b97f4a7c15ull, x * frequency, y * frequency);
         normalizer += amplitude;
         amplitude *= 0.5;
         frequency *= 2.0;
