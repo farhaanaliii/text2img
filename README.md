@@ -30,7 +30,7 @@ ctest --test-dir build --config Release --output-on-failure
 
 Linux, macOS, and Windows are supported. The code uses only standard C17 plus libm, with one platform branch: directory creation uses `_mkdir` on Windows and `mkdir` on POSIX systems. Output paths use forward slashes, which Windows file APIs accept. No other POSIX-only APIs are used, and all multi-byte values are written with explicit shifts, so the output does not depend on host endianness.
 
-Builds are verified on Linux here with GCC and with CMake. The Windows and macOS builds are provided through CMake and the CI matrix in `.github/workflows/ci.yml`, but they have not been compiled on this Linux machine, which has no MSVC or macOS toolchain, so treat Windows and macOS support as provided but not locally verified.
+Linux builds are verified with GCC and with CMake. Windows and macOS builds are provided through CMake and the CI matrix in `.github/workflows/ci.yml`; they are not verified in a local Windows or macOS environment.
 
 ## Usage
 
@@ -77,7 +77,7 @@ All four images below were generated from the same input, the paragraph in `test
 
 ## Famous texts
 
-The existing examples above stay as they are. The images below use the noise method at 256x256, generated from public-domain texts stored in `tests/inputs/`. Each image's palette and field come from that text's byte statistics and SHA-256 seed, not from its subject matter.
+The images in this section use the noise method at 256x256, generated from public-domain texts in `tests/inputs/`. Each image's palette and field are derived from that text's byte statistics and SHA-256 seed, not from its subject matter.
 
 ### Gettysburg Address, Abraham Lincoln, 1863
 
