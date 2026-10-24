@@ -2,7 +2,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef _WIN32
+#include <direct.h>
+#else
 #include <sys/stat.h>
+#endif
 
 #include "text2img.h"
 
@@ -24,8 +29,14 @@ static int is_power_of_two(uint32_t value) {
     return value != 0 && (value & (value - 1)) == 0;
 }
 
+#ifdef _WIN32
+static int make_dir(const char *path) { return _mkdir(path); }
+#else
+static int make_dir(const char *path) { return mkdir(path, 0755); }
+#endif
+
 static int ensure_dir(const char *path) {
-    if (mkdir(path, 0755) == 0 || errno == EEXIST) {
+    if (make_dir(path) == 0 || errno == EEXIST) {
         return 0;
     }
 
@@ -94,9 +105,7 @@ static uint8_t *read_all(FILE *file, size_t *size_out) {
     return data;
 }
 
-static int generate_one(Method method, const uint8_t *data, size_t size,
-                        const TextStats *stats, uint32_t width, uint32_t height,
-                        ColorMode color, const char *path, char *error, size_t error_size) {
+static int generate_one(Method method, const uint8_t *data, size_t size, const TextStats *stats, uint32_t width, uint32_t height, ColorMode color, const char *path, char *error, size_t error_size) {
     if (method == METHOD_HILBERT && (width != height || !is_power_of_two(width))) {
         snprintf(error, error_size, "hilbert needs a square power-of-two size");
 
@@ -125,11 +134,7 @@ static int generate_one(Method method, const uint8_t *data, size_t size,
 }
 
 static void print_stats(const TextStats *stats) {
-    printf("input_bytes=%zu entropy=%.3f mean=%.2f unique_bytes=%zu words=%zu "
-           "avg_word_length=%.2f printable=%.3f whitespace=%.3f vowels=%.3f digits=%.3f\n",
-           stats->size, stats->entropy, stats->mean, stats->unique_bytes, stats->word_count,
-           stats->avg_word_length, stats->printable_ratio, stats->whitespace_ratio,
-           stats->vowel_ratio, stats->digit_ratio);
+    printf("input_bytes=%zu entropy=%.3f mean=%.2f unique_bytes=%zu words=%zu avg_word_length=%.2f printable=%.3f whitespace=%.3f vowels=%.3f digits=%.3f\n", stats->size, stats->entropy, stats->mean, stats->unique_bytes, stats->word_count, stats->avg_word_length, stats->printable_ratio, stats->whitespace_ratio, stats->vowel_ratio, stats->digit_ratio);
 }
 
 int main(int argc, char **argv) {
@@ -149,11 +154,7 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
         const char *value = NULL;
-        if (i + 1 < argc && (strcmp(arg, "--text") == 0 || strcmp(arg, "--input") == 0 ||
-                             strcmp(arg, "--method") == 0 || strcmp(arg, "--width") == 0 ||
-                             strcmp(arg, "--height") == 0 || strcmp(arg, "--color") == 0 ||
-                             strcmp(arg, "--output") == 0 || strcmp(arg, "--output-dir") == 0 ||
-                             strcmp(arg, "--seed") == 0)) {
+        if (i + 1 < argc && (strcmp(arg, "--text") == 0 || strcmp(arg, "--input") == 0 || strcmp(arg, "--method") == 0 || strcmp(arg, "--width") == 0 || strcmp(arg, "--height") == 0 || strcmp(arg, "--color") == 0 || strcmp(arg, "--output") == 0 || strcmp(arg, "--output-dir") == 0 || strcmp(arg, "--seed") == 0)) {
             value = argv[++i];
         }
 
@@ -218,11 +219,8 @@ int main(int argc, char **argv) {
         return 2;
     }
 
-    if (width == 0 || height == 0 || width > TEXT2IMG_MAX_DIMENSION ||
-        height > TEXT2IMG_MAX_DIMENSION ||
-        (uint64_t)width * height > TEXT2IMG_MAX_PIXELS) {
-        fprintf(stderr, "invalid size: width and height must be 1..%d with at most %u pixels\n",
-                TEXT2IMG_MAX_DIMENSION, TEXT2IMG_MAX_PIXELS);
+    if (width == 0 || height == 0 || width > TEXT2IMG_MAX_DIMENSION || height > TEXT2IMG_MAX_DIMENSION || (uint64_t)width * height > TEXT2IMG_MAX_PIXELS) {
+        fprintf(stderr, "invalid size: width and height must be 1..%d with at most %u pixels\n", TEXT2IMG_MAX_DIMENSION, TEXT2IMG_MAX_PIXELS);
 
         return 2;
     }
@@ -293,8 +291,7 @@ int main(int argc, char **argv) {
     int status = 0;
     if (!all_methods) {
         const char *path = output_path != NULL ? output_path : "out.png";
-        if (generate_one(single_method, data, size, &stats, width, height, color, path,
-                         error, sizeof(error)) != 0) {
+        if (generate_one(single_method, data, size, &stats, width, height, color, path, error, sizeof(error)) != 0) {
             fprintf(stderr, "error: %s\n", error);
             status = 1;
         } else {
@@ -332,8 +329,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 4; i++) {
         char path[1024];
         snprintf(path, sizeof(path), "%s/%s.png", output_dir, method_name(methods[i]));
-        if (generate_one(methods[i], data, size, &stats, width, height, color, path,
-                         error, sizeof(error)) != 0) {
+        if (generate_one(methods[i], data, size, &stats, width, height, color, path, error, sizeof(error)) != 0) {
             fprintf(stderr, "skipped %s: %s\n", method_name(methods[i]), error);
             continue;
         }
@@ -345,20 +341,12 @@ int main(int argc, char **argv) {
                 continue;
             }
 
-            if (method_generate(methods[i], data, size, &stats, width, height, image) == 0 &&
-                image_apply_color_mode(image, color) == 0) {
+            if (method_generate(methods[i], data, size, &stats, width, height, image) == 0 && image_apply_color_mode(image, color) == 0) {
                 EvalMetrics metrics = eval_compute(image);
-                metrics.reproducible = eval_reproducible(methods[i], data, size, &stats,
-                                                         width, height);
-                printf("%s,%s,%u,%u,%.4f,%.4f,%.4f,%.2f,%d\n", method_name(methods[i]),
-                       color_name(color), width, height, metrics.luminance_entropy,
-                       metrics.lag1_correlation, metrics.edge_density, metrics.luminance_stddev,
-                       metrics.reproducible);
+                metrics.reproducible = eval_reproducible(methods[i], data, size, &stats, width, height);
+                printf("%s,%s,%u,%u,%.4f,%.4f,%.4f,%.2f,%d\n", method_name(methods[i]), color_name(color), width, height, metrics.luminance_entropy, metrics.lag1_correlation, metrics.edge_density, metrics.luminance_stddev, metrics.reproducible);
                 if (csv != NULL) {
-                    fprintf(csv, "%s,%s,%u,%u,%.4f,%.4f,%.4f,%.2f,%d\n",
-                            method_name(methods[i]), color_name(color), width, height,
-                            metrics.luminance_entropy, metrics.lag1_correlation,
-                            metrics.edge_density, metrics.luminance_stddev, metrics.reproducible);
+                    fprintf(csv, "%s,%s,%u,%u,%.4f,%.4f,%.4f,%.2f,%d\n", method_name(methods[i]), color_name(color), width, height, metrics.luminance_entropy, metrics.lag1_correlation, metrics.edge_density, metrics.luminance_stddev, metrics.reproducible);
                 }
             }
 
