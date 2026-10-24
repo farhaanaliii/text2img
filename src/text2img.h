@@ -58,16 +58,13 @@ int image_apply_color_mode(Image *image, ColorMode mode);
 void text_stats_compute(const uint8_t *data, size_t size, TextStats *stats);
 uint64_t text_seed_override(const TextStats *stats, int has_override, uint64_t override_value);
 
-int method_generate(Method method, const uint8_t *data, size_t size,
-                    const TextStats *stats, uint32_t width, uint32_t height,
-                    Image *image);
+int method_generate(Method method, const uint8_t *data, size_t size, const TextStats *stats, uint32_t width, uint32_t height, Image *image);
 
 int png_write(const char *path, const Image *image, char *error, size_t error_size);
 int png_write_rgb(const char *path, const Image *image, char *error, size_t error_size);
 
 EvalMetrics eval_compute(const Image *image);
-int eval_reproducible(Method method, const uint8_t *data, size_t size,
-                      const TextStats *stats, uint32_t width, uint32_t height);
+int eval_reproducible(Method method, const uint8_t *data, size_t size, const TextStats *stats, uint32_t width, uint32_t height);
 
 const char *method_name(Method method);
 const char *color_name(ColorMode mode);
