@@ -19,17 +19,21 @@ static uint32_t rotr32(uint32_t value, unsigned bits) {
 
 static void sha256_block(const uint8_t *block, uint32_t state[8]) {
     uint32_t w[64];
+
     for (int i = 0; i < 16; i++) {
         w[i] = ((uint32_t)block[i * 4] << 24) | ((uint32_t)block[i * 4 + 1] << 16) |
                ((uint32_t)block[i * 4 + 2] << 8) | (uint32_t)block[i * 4 + 3];
     }
+
     for (int i = 16; i < 64; i++) {
         uint32_t s0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >> 3);
         uint32_t s1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >> 10);
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
+
     uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
     uint32_t e = state[4], f = state[5], g = state[6], h = state[7];
+
     for (int i = 0; i < 64; i++) {
         uint32_t s1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
         uint32_t ch = (e & f) ^ ((~e) & g);
@@ -40,6 +44,7 @@ static void sha256_block(const uint8_t *block, uint32_t state[8]) {
         h = g; g = f; f = e; e = d + t1;
         d = c; c = b; b = a; a = t1 + t2;
     }
+
     state[0] += a; state[1] += b; state[2] += c; state[3] += d;
     state[4] += e; state[5] += f; state[6] += g; state[7] += h;
 }
@@ -50,25 +55,31 @@ void sha256_digest(const uint8_t *data, size_t size, uint8_t digest[32]) {
         0x510e527fu, 0x9b05688cu, 0x1f83d9abu, 0x5be0cd19u
     };
     size_t offset = 0;
+
     while (size - offset >= 64) {
         sha256_block(data + offset, state);
         offset += 64;
     }
+
     uint8_t tail[128];
     size_t remaining = size - offset;
     memset(tail, 0, sizeof(tail));
     if (remaining > 0) {
         memcpy(tail, data + offset, remaining);
     }
+
     tail[remaining] = 0x80;
     size_t tail_blocks = (remaining < 56) ? 1 : 2;
     uint64_t bit_length = (uint64_t)size * 8u;
+
     for (int i = 0; i < 8; i++) {
         tail[tail_blocks * 64 - 1 - i] = (uint8_t)(bit_length >> (i * 8));
     }
+
     for (size_t i = 0; i < tail_blocks; i++) {
         sha256_block(tail + i * 64, state);
     }
+
     for (int i = 0; i < 8; i++) {
         digest[i * 4] = (uint8_t)(state[i] >> 24);
         digest[i * 4 + 1] = (uint8_t)(state[i] >> 16);
@@ -81,16 +92,19 @@ uint64_t splitmix64_next(uint64_t *state) {
     uint64_t z = (*state += 0x9e3779b97f4a7c15ull);
     z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
     z = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
+
     return z ^ (z >> 31);
 }
 
 uint64_t lattice_hash(uint64_t seed, int32_t x, int32_t y) {
     uint64_t state = seed ^ ((uint64_t)(uint32_t)x * 0x9e3779b97f4a7c15ull) ^
                      ((uint64_t)(uint32_t)y * 0xbf58476d1ce4e5b9ull);
+
     return splitmix64_next(&state);
 }
 
 double lattice_value(uint64_t seed, int32_t x, int32_t y) {
     uint64_t value = lattice_hash(seed, x, y) >> 11;
+
     return (double)value / 9007199254740992.0;
 }
