@@ -184,8 +184,7 @@ int png_write(const char *path, const Image *image, char *error, size_t error_si
     ihdr[11] = 0;
     ihdr[12] = 0;
     int result = 0;
-    if (!write_all(file, signature, 8) || write_chunk(file, "IHDR", ihdr, 13) != 0 ||
-        write_chunk(file, "IDAT", idat, pos) != 0 || write_chunk(file, "IEND", NULL, 0) != 0) {
+    if (!write_all(file, signature, 8) || write_chunk(file, "IHDR", ihdr, 13) != 0 || write_chunk(file, "IDAT", idat, pos) != 0 || write_chunk(file, "IEND", NULL, 0) != 0) {
         result = -1;
         if (error != NULL) {
             snprintf(error, error_size, "failed writing PNG: %s", path);
