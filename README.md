@@ -5,10 +5,17 @@
 ![C17](https://img.shields.io/badge/C-C17-blue.svg)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-green.svg)
 ![Output](https://img.shields.io/badge/output-PNG-lightgrey.svg)
+![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)
 
-Turn arbitrary text into PNG images without a learned image model, fonts, stock pictures, or rendered characters. The image emerges from the input bytes and a deterministic algorithm, so the same input always produces the same output.
+A stupid little test: can plain algorithms turn text into a picture with no AI model at all?
 
 </div>
+
+## Honest answer first
+
+This is not AI text-to-image. There is no learned model, no diffusion, no understanding of what the words mean. Type "a quiet mountain lake at dawn" and you do not get a mountain or a lake, you get a deterministic pattern seeded by those bytes. Same text always gives the same image, similar text gives a similar pattern, and random bytes give the same kind of pattern in a different palette. That is the whole point of the experiment, and also its limit.
+
+What it actually is: four deterministic text-to-pattern methods in dependency-free C17, plus metrics to compare them honestly. Raw bytes as pixels, bytes along a Hilbert curve, domain-warped fractal noise, and a signal profile of the byte sequence. It was a test of how far byte statistics and noise algorithms get you without a model. Answer: textures, not scenes.
 
 ## Build
 
@@ -55,9 +62,14 @@ All methods read the whole input as bytes. Unicode is handled as UTF-8 bytes, so
 
 Colour modes are rgb, gray (luminance), and mono (luminance thresholded at 128). PNG files are written in the matching colour type: RGB for rgb, grayscale for gray and mono. The PNG writer is implemented in the project with stored DEFLATE blocks.
 
-## Examples
+## Demo
 
-All four images below were generated from the same input, the paragraph in `tests/inputs/paragraph.txt`, at 256x256:
+```
+./build/text2img --text "a quiet mountain lake at dawn" --method noise --output out.png
+./build/text2img --input tests/inputs/paragraph.txt --compare --output-dir out/paragraph
+```
+
+The compare run writes raw, hilbert, noise, and signal PNGs plus `metrics.csv`. The four images below are that demo output, generated from the same input, the paragraph in `tests/inputs/paragraph.txt`, at 256x256:
 
 ### raw
 
@@ -123,3 +135,7 @@ make test
 ```
 
 The test script builds the binary, runs the paragraph and random controls through compare, checks short, Unicode, and empty inputs, exercises gray and mono output, and validates every PNG by decoding its stored DEFLATE stream and checking dimensions and scanline length. Source files are `src/main.c` (command line), `src/core.c` (statistics, palette, methods, evaluation), `src/hash.c` (SHA-256 and lattice hashing), `src/noise.c` (value noise, fractal Brownian motion, domain warping), and `src/png.c` (dependency-free PNG writer).
+
+## License
+
+GPL-3.0. See [LICENSE](LICENSE).
